@@ -19,8 +19,8 @@ test_that("linkTable repeats the track attributes on every row", {
   # act
   actual <- linkTable(data = data)
 
-  # assert: data.frame() makes the names syntactic, as v2.2.0 did
-  expect_true(all(make.names(names(mt_track_data(data))) %in% names(actual)))
+  # assert
+  expect_true(all(names(mt_track_data(data)) %in% names(actual)))
 })
 
 test_that("linkTable writes sfc attributes as WKT", {
@@ -89,4 +89,30 @@ test_that("linkTable rounds to the millisecond, so a time stored just below its 
 
   # assert
   expect_equal(actual$timestamp, c("2014-08-06 09:19:35.000", "2014-08-06 09:19:35.999", "2014-08-06 09:19:36.999", "2014-08-06 09:19:38.000"))
+})
+
+test_that("linkTable keeps a column name R would not allow, so meta.csv names a column of link.csv", {
+  # arrange: Movebank's own CSV names the track id column like this, and mt_read() keeps it
+  data <- mt_as_move2(
+    data.frame(
+      "study-local-timestamp" = as.POSIXct(c("2021-07-01 06:40:00", "2021-07-01 06:46:00"), tz = "UTC"),
+      "individual-local-identifier" = c("a", "a"),
+      "event-id" = c(7, 8),
+      x = c(1, 3),
+      y = c(2, 4),
+      check.names = FALSE
+    ),
+    coords = c("x", "y"),
+    time_column = "study-local-timestamp",
+    track_id_column = "individual-local-identifier",
+    crs = 4326
+  )
+
+  # act
+  actual <- linkTable(data = data)
+
+  # assert
+  expect_setequal(names(actual), c("study-local-timestamp", "individual-local-identifier", "event-id", "coords_x", "coords_y"))
+  expect_equal(linkMeta(data = data)$timeColName, "study-local-timestamp")
+  expect_equal(linkMeta(data = data)$trackIdColName, "individual-local-identifier")
 })

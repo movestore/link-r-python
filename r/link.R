@@ -44,7 +44,8 @@ linkTable <- function(data) {
     data[[x]] <- st_as_text(data[[x]])
   } ## st_as_sfc() can be used to convert these columns back to spacial
 
-  data.csv <- data.frame(data)
+  ## check.names: keep names like "individual-local-identifier" - meta.csv refers to them as they are
+  data.csv <- data.frame(data, check.names=FALSE)
   ## UTC instants: a wall-clock time repeats in the autumn DST hour and python could not tell the two apart; meta.csv keeps the tzone
   ## + half a millisecond: %OS3 truncates, so 35.999 stored as 35.998999... would lose its millisecond
   data.csv[,mt_time_column(data)] <- format(data.csv[,mt_time_column(data)] + 0.0005,format="%Y-%m-%d %H:%M:%OS3", tz="UTC") ## if time is 00:00:00 it gets rounded just to the date, and if miliseconds are .000 it gets rounded to seconds when saved as csv. This ensures this does not happen. All timestamps will always have miliseconds.
@@ -78,7 +79,8 @@ readLink <- function(bufferFile, metaFile) {
   }
 
   # always includes "coords_x", "coords_y"
-  datapy <- read.csv(bufferFile, header=TRUE)
+  # check.names: keep names like "individual-local-identifier" - meta.csv refers to them as they are
+  datapy <- read.csv(bufferFile, header=TRUE, check.names=FALSE)
   # always includes crs, tzone, timeColName, trackIdColName
   meta <- read.csv(metaFile, header=TRUE)
 
