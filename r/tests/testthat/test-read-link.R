@@ -89,3 +89,40 @@ test_that("readLink returns NULL for an empty buffer file", {
   # assert
   expect_null(actual)
 })
+
+test_that("readLink keeps column names R would not allow", {
+  # arrange: the names Movebank uses in its own CSV
+  buffer <- writeTempLines(c(
+    "study-local-timestamp,individual-local-identifier,coords_x,coords_y,event-id",
+    "2021-07-01 06:40:00,a,1,2,7",
+    "2021-07-01 06:46:00,a,3,4,8"
+  ))
+  meta <- writeTempLines(c(
+    "crs,tzone,timeColName,trackIdColName",
+    "EPSG:4326,UTC,study-local-timestamp,individual-local-identifier"
+  ))
+
+  # act
+  actual <- readLink(bufferFile = buffer, metaFile = meta)
+
+  # assert
+  expect_equal(mt_time_column(actual), "study-local-timestamp")
+  expect_equal(mt_track_id_column(actual), "individual-local-identifier")
+  expect_equal(actual[["event-id"]], c(7, 8))
+})
+
+test_that("readLink numbers a column name python wrote twice", {
+  # arrange: pandas writes the index and a column of the same name side by side
+  buffer <- writeTempLines(c(
+    "timestamp_utc,timestamp_utc,track,coords_x,coords_y",
+    "2021-07-01 06:40:00,x,a,1,2",
+    "2021-07-01 06:46:00,y,a,3,4"
+  ))
+
+  # act
+  actual <- readLink(bufferFile = buffer, metaFile = metaFileFor())
+
+  # assert: the first one, the index, stays the time column
+  expect_equal(format(mt_time(actual), "%H:%M"), c("06:40", "06:46"))
+  expect_equal(actual[["timestamp_utc.1"]], c("x", "y"))
+})
